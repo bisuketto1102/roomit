@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root{--bg:#F2F2F7;--card:#fff;--ink:#14213D;--sub:#5B6478;--line:#E3E5EA;--ok:#1E8E5A;--bad:#C2410C;--bar:#3B5BA9;--muted:#B8BEC9}
+  @media (prefers-color-scheme:dark){:root{--bg:#0F1115;--card:#1A1D23;--ink:#ECEEF2;--sub:#9AA2B1;--line:#2A2F37;--ok:#4CC38A;--bad:#F08A5D;--bar:#7C9BE8;--muted:#4A515C}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans',sans-serif;-webkit-text-size-adjust:100%}
+  .wrap{max-width:720px;margin:0 auto;padding:16px 16px 40px}
+  h1{font-size:26px;font-weight:800;letter-spacing:-.03em;margin:8px 0 2px}
+  .sub{font-size:13px;color:var(--sub);line-height:1.6}
+  .seg{display:flex;background:var(--line);border-radius:10px;padding:2px;margin:14px 0}
+  .seg button{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:8px 0;border-radius:8px}
+  .seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .tile,.card{background:var(--card);border-radius:14px;padding:12px}
+  .tile .l{font-size:11px;color:var(--sub)}
+  .tile .v{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:4px}
+  .tile .v small{font-size:12px;font-weight:600;color:var(--sub);margin-left:2px}
+  .card{margin-top:12px;padding:14px}
+  h2{font-size:16px;margin:0 0 4px}
+  .row{display:grid;grid-template-columns:22px minmax(0,7.5em) 1fr 44px;align-items:center;gap:6px;padding:5px 0;font-size:14px;cursor:pointer}
+  .row .rk{color:var(--sub);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+  .row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .track{position:relative;height:16px}
+  .row .bar{position:absolute;left:0;top:2px;height:12px;border-radius:3px;background:var(--bar)}
+  .row .bar.ok{background:var(--ok)}
+  .row .bar.ref{background:var(--muted)}
+  .row .base{position:absolute;top:-3px;bottom:-3px;border-left:1.5px dashed var(--sub);opacity:.6}
+  .row .val{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+  .row.dim{color:var(--sub)}
+  .detail{grid-column:1/-1;background:var(--bg);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.8;color:var(--sub)}
+  .detail b{color:var(--ink)}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--sub);margin:6px 0 8px}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  .sect{font-size:12px;color:var(--sub);margin:12px 0 2px;font-weight:700}
+  details{margin-top:12px;font-size:13px;color:var(--sub);line-height:1.7}
+  summary{cursor:pointer}
+  .msg{padding:30px 0;text-align:center;color:var(--sub)}
+  .spin{display:inline-block;width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:s 1s linear infinite;vertical-align:-4px;margin-right:6px}
+  @keyframes s{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Roomit スコア</h1>
+  <div class="sub" id="meta">読み込み中…</div>
+
+  <div class="seg" id="seg">
+    <button data-p="30" class="on">直近30日</button>
+    <button data-p="month">今月</button>
+    <button data-p="all">全期間</button>
+  </div>
+
+  <div class="tiles">
+    <div class="tile"><div class="l">チーム平均</div><div class="v"><span id="tAvg">—</span><small>室/h</small></div></div>
+    <div class="tile"><div class="l">基準以上</div><div class="v"><span id="tAbove">—</span><small id="tOf"></small></div></div>
+    <div class="tile"><div class="l">基準ペース</div><div class="v"><span id="tBase">—</span><small>室/h</small></div></div>
+  </div>
+
+  <div class="card">
+    <h2>1時間あたり部屋数（アウト換算）</h2>
+    <div class="legend"><span><i style="background:var(--ok)"></i>基準以上</span><span><i style="background:var(--bar)"></i>基準未満</span><span><i style="background:var(--muted)"></i>参考</span><span>┊ 基準</span></div>
+    <div id="list"><div class="msg"><span class="spin"></span>計算中…</div></div>
+  </div>
+
+  <details>
+    <summary>数字の決め方</summary>
+    <p>開くたびに Roomit の打刻ログから計算しています（2分以内の再表示は同じ結果を使います）。</p>
+    <p><b>1時間あたり部屋数</b> ＝ こなした部屋数（アウト換算）÷ 勤務時間。<br>
+    <b>アウト換算</b>：アウト清掃50分＝1室、ステイ清掃30分＝0.6、ベッド16分＝0.32、アウトのチェック7分＝0.14。ステイのベッドとチェックは数えません。<br>
+    <b>勤務時間</b>：その日の最初の打刻〜最後の打刻。6時間を超える日は休憩60分を引きます。<br>
+    <b>基準</b>：アウトを50分で回すペース＝1時間に1.2室。<br>
+    <b>参考</b>：出勤4日以下・最後の出勤から14日以上・退職の人はランキング外です。<br>
+    名前をタップすると詳しい数字が出ます。</p>
+  </details>
+</div>
+
+<script>
+  var current = '30', open = null, data = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function load(p) {
+    current = p;
+    document.querySelectorAll('#seg button').forEach(function (b) { b.classList.toggle('on', b.dataset.p === p); });
+    $('list').innerHTML = '<div class="msg"><span class="spin"></span>計算中…</div>';
+    google.script.run
+      .withSuccessHandler(function (r) { data = r; render(); })
+      .withFailureHandler(function (e) { $('list').innerHTML = ''; var m = document.createElement('div'); m.className = 'msg'; m.textContent = '読み込めませんでした：' + e.message; $('list').appendChild(m); })
+      .getScores(p);
+  }
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  function render() {
+    var r = data;
+    $('meta').textContent = r.from.slice(5).replace('-', '/') + '〜' + r.to.slice(5).replace('-', '/') + ' ・ 更新 ' + r.updatedAt;
+    $('tAvg').textContent = r.team.perHour == null ? '—' : r.team.perHour.toFixed(2);
+    $('tAbove').textContent = r.team.aboveBase;
+    $('tOf').textContent = '/' + r.team.ranked + '人';
+    $('tBase').textContent = r.base.toFixed(1);
+
+    var list = $('list'); list.innerHTML = '';
+    if (!r.rows.length) { list.appendChild(el('div', 'msg', 'この期間の打刻がありません')); return; }
+    var max = Math.max(r.base * 1.25, Math.max.apply(null, r.rows.map(function (x) { return x.perHour; })) * 1.05);
+    var rank = 0, refShown = false;
+    r.rows.forEach(function (x) {
+      if (!x.ranked && !refShown) { list.appendChild(el('div', 'sect', '参考（ランキング外）')); refShown = true; }
+      var row = el('div', 'row' + (x.ranked ? '' : ' dim'));
+      row.appendChild(el('div', 'rk', x.ranked ? String(++rank) : ''));
+      row.appendChild(el('div', 'nm', x.name));
+      var tr = el('div', 'track');
+      var bar = el('div', 'bar' + (!x.ranked ? ' ref' : (x.perHour >= r.base ? ' ok' : '')));
+      bar.style.width = Math.max(1, x.perHour / max * 100) + '%';
+      var base = el('div', 'base'); base.style.left = (r.base / max * 100) + '%';
+      tr.appendChild(bar); tr.appendChild(base);
+      row.appendChild(tr);
+      row.appendChild(el('div', 'val', x.perHour.toFixed(2)));
+      row.onclick = function () { open = open === x.name ? null : x.name; render(); };
+      list.appendChild(row);
+      if (open === x.name) {
+        var d = el('div', 'detail');
+        var lines = [
+          ['基準達成率', x.rate + '%'],
+          ['出勤', x.days + '日 ・ 勤務 ' + x.hours + 'h（1日平均 ' + x.avgHours + 'h）'],
+          ['部屋数', 'アウト換算 ' + x.equiv + '室（1日平均 ' + x.avgRooms + '室）'],
+          ['内訳', '清掃 ' + x.clean + '室（うちアウト ' + x.out + '）・ ベッド ' + x.bed + '室 ・ チェック ' + x.check + '室'],
+          ['スピード', x.speed == null ? '—' : x.speed + '%（基準時間より' + (x.speed >= 100 ? '速い' : '遅い') + '）'],
+          ['最後の出勤', x.lastDate.slice(5).replace('-', '/') + ' ・ ' + x.role]
+        ];
+        lines.forEach(function (l) { var p = el('div'); p.appendChild(el('b', null, l[0] + '：')); p.appendChild(document.createTextNode(l[1])); d.appendChild(p); });
+        row.parentNode.insertBefore(d, row.nextSibling);
+      }
+    });
+  }
+
+  document.querySelectorAll('#seg button').forEach(function (b) { b.onclick = function () { open = null; load(b.dataset.p); }; });
+  load('30');
+</script>
+</body>
+</html>
