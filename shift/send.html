@@ -74,10 +74,22 @@ window.onerror = function(m, f, l){ var e = document.getElementById('sub'); if (
   var on = [], data = null, SAVE = 'sendLang:' + ST;   // 選んだ言葉は、施設ごとにこのスマホがおぼえる
   try { on = JSON.parse(localStorage.getItem(SAVE) || '[]').filter(function(k){ return LANGS[k]; }); } catch(e){}
 
+  // 担当（チェッカーなど）があれば、見出しを付けて分ける。担当なしの人が先、応援の人は最後
+  function list(ps){
+    var names = [];
+    ps.forEach(function(p){ var g = p.group || ''; if (names.indexOf(g) < 0) names.push(g); });
+    var rank = function(g){ return g === '' ? 0 : g === '応援' ? 2 : 1; };
+    names = [0,1,2].reduce(function(a, r){ return a.concat(names.filter(function(g){ return rank(g) === r; })); }, []);
+    return names.map(function(g){
+      return (g ? '■' + g + '\n' : '') + ps.filter(function(p){ return (p.group || '') === g; })
+        .map(function(p){ return '・' + p.name.replace(/　/g,' ') + (p.start ? ' ' + p.start : ''); }).join('\n');
+    }).join('\n\n');
+  }
+
   function draw(){
     var x = data.date.match(/^(\d+)月(\d+)日（(.)）/), out = [
       'お疲れ様です。明日の出勤メンバーです。\nこちらのシフトに名前が無い方はお休みです。\n\n' + data.date + ST + ' ' + data.people.length + '人\n' +
-      data.people.map(function(p){ return '・' + p.name.replace(/　/g,' ') + (p.start ? ' ' + p.start : ''); }).join('\n')];
+      list(data.people)];
     Object.keys(LANGS).forEach(function(k){
       if (on.indexOf(k) < 0) return;
       var L = LANGS[k], D = L.d.replace('{m}', x[1]).replace('{d}', x[2]).replace('{w}', L.w['日月火水木金土'.indexOf(x[3])]);
