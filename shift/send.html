@@ -23,6 +23,15 @@
   .langs div{display:flex;flex-wrap:wrap;gap:7px}
   .langs button{padding:8px 14px;border:0;border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;box-shadow:inset 0 0 0 1px var(--line)}
   .langs button.on{background:#1B5E8C;color:#fff;box-shadow:none}
+  textarea.msg{display:block;width:100%;box-sizing:border-box;border:0;font:inherit;font-size:16px;color:inherit;resize:none;overflow:hidden;-webkit-appearance:none}
+  textarea.msg:focus{outline:2px solid #1B5E8C}
+  #msgL{margin-top:10px}
+  [hidden]{display:none!important}
+  .hint{font-size:13px;color:var(--muted);margin:0 2px 6px}
+  .first{display:flex;align-items:center;gap:12px;margin:0 2px 12px;font-size:14.5px;font-weight:700}
+  .first span{flex:1}
+  .first b{min-width:24px;text-align:center;font-size:18px}
+  .first button{width:44px;height:44px;border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);font:inherit;font-size:20px;color:var(--ink);cursor:pointer}
   .dock{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 80%,rgba(242,244,246,0))}
   .in{max-width:520px;margin:0 auto;display:grid;gap:8px}
   .btn{display:block;width:100%;padding:15px;border:0;border-radius:14px;font:inherit;font-size:16.5px;font-weight:800;text-align:center;text-decoration:none;cursor:pointer}
@@ -37,7 +46,10 @@
   <h1 id="ttl">明日の出勤を送る</h1>
   <p class="sub" id="sub">読み込み中…</p>
   <div class="langs" id="langs" hidden><p>日本語に足す言葉（いくつでも）</p><div id="langBtns"></div></div>
-  <div class="msg" id="msg" hidden></div>
+  <div class="first" id="first" hidden><span>初出の人数</span><button type="button" data-f="-1" aria-label="減らす">−</button><b id="firstN">0</b><button type="button" data-f="1" aria-label="増やす">＋</button></div>
+  <p class="hint" id="hint" hidden></p>
+  <textarea class="msg" id="msg" aria-label="送る文章" hidden></textarea>
+  <div class="msg" id="msgL" hidden></div>
   <div class="err" id="err" hidden></div>
 </main>
 <div class="dock"><div class="in">
@@ -57,19 +69,19 @@ window.onerror = function(m, f, l){ var e = document.getElementById('sub'); if (
   // 日本語の下に足す言葉。{d} = 日付、{w} = 曜日（日〜土）
   var LANGS = {
     en: {n:'English', w:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], d:'{m}/{d} ({w})',
-      t:'Hello, and thank you for your hard work. This is the list of members working tomorrow, {D}.\nIf your name is not on this list, tomorrow is your day off.'},
+      t:'Hello, and thank you for your hard work. This is the list of members working tomorrow, {D}.\nIf your name is not on this list, tomorrow is your day off.', m:'If you find any mistake, please let us know.'},
     vi: {n:'Tiếng Việt', w:['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'], d:'ngày {d} tháng {m} ({w})',
-      t:'Cảm ơn mọi người đã làm việc vất vả. Đây là danh sách những người đi làm ngày mai, {D}.\nAi không có tên trong danh sách này thì ngày mai được nghỉ.'},
+      t:'Cảm ơn mọi người đã làm việc vất vả. Đây là danh sách những người đi làm ngày mai, {D}.\nAi không có tên trong danh sách này thì ngày mai được nghỉ.', m:'Nếu có sai sót, vui lòng liên hệ.'},
     ne: {n:'नेपाली', w:['आइतबार','सोमबार','मङ्गलबार','बुधबार','बिहीबार','शुक्रबार','शनिबार'], d:'{m}/{d} ({w})',
-      t:'नमस्ते। यो भोलि {D} काममा आउने सदस्यहरूको सूची हो।\nयो सूचीमा नाम नभएका व्यक्तिहरूको भोलि बिदा हो।'},
+      t:'नमस्ते। यो भोलि {D} काममा आउने सदस्यहरूको सूची हो।\nयो सूचीमा नाम नभएका व्यक्तिहरूको भोलि बिदा हो।', m:'कुनै गल्ती भएमा कृपया जानकारी दिनुहोस्।'},
     my: {n:'မြန်မာ', w:['တနင်္ဂနွေနေ့','တနင်္လာနေ့','အင်္ဂါနေ့','ဗုဒ္ဓဟူးနေ့','ကြာသပတေးနေ့','သောကြာနေ့','စနေနေ့'], d:'{m}/{d} ({w})',
-      t:'မင်္ဂလာပါ။ မနက်ဖြန် {D} အလုပ်ဆင်းရမည့်သူများ၏ စာရင်း ဖြစ်ပါသည်။\nဤစာရင်းတွင် နာမည်မပါသူများသည် မနက်ဖြန် နားရက် ဖြစ်ပါသည်။'},
+      t:'မင်္ဂလာပါ။ မနက်ဖြန် {D} အလုပ်ဆင်းရမည့်သူများ၏ စာရင်း ဖြစ်ပါသည်။\nဤစာရင်းတွင် နာမည်မပါသူများသည် မနက်ဖြန် နားရက် ဖြစ်ပါသည်။', m:'အမှားတစ်စုံတစ်ရာ ရှိပါက ဆက်သွယ်ပေးပါ။'},
     si: {n:'සිංහල', w:['ඉරිදා','සඳුදා','අඟහරුවාදා','බදාදා','බ්‍රහස්පතින්දා','සිකුරාදා','සෙනසුරාදා'], d:'{m}/{d} ({w})',
-      t:'ආයුබෝවන්. මේ හෙට {D} වැඩට එන අයගේ ලැයිස්තුවයි.\nමෙම ලැයිස්තුවේ නම නැති අයට හෙට නිවාඩුයි.'},
+      t:'ආයුබෝවන්. මේ හෙට {D} වැඩට එන අයගේ ලැයිස්තුවයි.\nමෙම ලැයිස්තුවේ නම නැති අයට හෙට නිවාඩුයි.', m:'යම් වැරැද්දක් ඇත්නම් කරුණාකර දන්වන්න.'},
     id: {n:'Indonesia', w:['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'], d:'tanggal {d} bulan {m} ({w})',
-      t:'Halo, terima kasih atas kerja kerasnya. Ini daftar anggota yang masuk kerja besok, {D}.\nYang namanya tidak ada di daftar ini, besok libur.'},
+      t:'Halo, terima kasih atas kerja kerasnya. Ini daftar anggota yang masuk kerja besok, {D}.\nYang namanya tidak ada di daftar ini, besok libur.', m:'Jika ada kesalahan, mohon hubungi kami.'},
     zh: {n:'简体中文', w:['星期日','星期一','星期二','星期三','星期四','星期五','星期六'], d:'{m}月{d}日（{w}）',
-      t:'大家辛苦了。这是明天{D}的出勤名单。\n名单上没有名字的人，明天休息。'}
+      t:'大家辛苦了。这是明天{D}的出勤名单。\n名单上没有名字的人，明天休息。', m:'如有错误，请联系我们。'}
   };
   var on = [], data = null, SAVE = 'sendLang:' + ST;   // 選んだ言葉は、施設ごとにこのスマホがおぼえる
   try { on = JSON.parse(localStorage.getItem(SAVE) || '[]').filter(function(k){ return LANGS[k]; }); } catch(e){}
@@ -86,18 +98,47 @@ window.onerror = function(m, f, l){ var e = document.getElementById('sub'); if (
     }).join('\n\n');
   }
 
-  function draw(){
-    var x = data.date.match(/^(\d+)月(\d+)日（(.)）/), out = [
-      'お疲れ様です。明日の出勤メンバーです。\nこちらのシフトに名前が無い方はお休みです。\n\n' + data.date + ST + ' ' + data.people.length + '人\n' +
-      list(data.people)];
-    Object.keys(LANGS).forEach(function(k){
-      if (on.indexOf(k) < 0) return;
+  // 沖縄の文章の形。担当の間は1行あけ、早い順。9時は水回りだけ書く
+  function hhmm(t){ var m = String(t).match(/^(\d+):(\d+)/); return m ? m[1]*60 + +m[2] : 0; }
+  function shortBody(){
+    var bl = {}, ks = [];
+    data.people.forEach(function(p){ var g = p.group === 'チェッカー' ? '' : (p.group || ''); if (!bl[g]){ bl[g] = []; ks.push(g); } bl[g].push(p); });
+    ks.sort(function(a, b){ var f = function(g){ return g === '' ? 0 : g === '応援' ? 2 : 1; }; return f(a) - f(b); });
+    var body = ks.map(function(g){
+      return bl[g].map(function(p, i){ return [p, i]; }).sort(function(a, b){ return hhmm(a[0].start) - hhmm(b[0].start) || a[1] - b[1]; }).map(function(x){
+        var p = x[0], m = String(p.start).match(/^(\d+):(\d+)/), t = m ? m[1] + '時' + (m[2] === '00' ? '' : m[2] === '30' ? '半' : m[2] + '分') : p.start;
+        return p.name.replace(/　/g, ' ') + (t && !(t === '9時' && g !== '水回り' && g !== '応援') ? '　' + t : '');
+      }).join('\n');
+    }).join('\n\n');
+    return 'お疲れさまです。\n入力ミスなどがあればご連絡下さい！\n\n明日ご出勤メンバー\n' + body + '\n\n' + data.people.length + '名（初出' + first + '名）\n\n明日も\n宜しくお願い致します。';
+  }
+
+  var first = 0;
+  function body(){
+    return data.short ? shortBody() :
+      'お疲れ様です。明日の出勤メンバーです。\nこちらのシフトに名前が無い方はお休みです。\n\n' + data.date + ST + ' ' + data.people.length + '人\n' + list(data.people);
+  }
+  function langText(){
+    var x = data.date.match(/^(\d+)月(\d+)日（(.)）/);
+    return Object.keys(LANGS).filter(function(k){ return on.indexOf(k) >= 0; }).map(function(k){
       var L = LANGS[k], D = L.d.replace('{m}', x[1]).replace('{d}', x[2]).replace('{w}', L.w['日月火水木金土'.indexOf(x[3])]);
-      out.push('【' + L.n + '】\n' + L.t.replace('{D}', D));
-    });
-    var text = out.join('\n\n');
-    $('msg').textContent = text;
-    $('line').href = 'https://line.me/R/share?text=' + encodeURIComponent(text);
+      var t = L.t.replace('{D}', D); if (data.short) t = t.split('\n')[0] + '\n' + L.m;   // 沖縄は「名前が無い方はお休み」を書かない
+      return '【' + L.n + '】\n' + t;
+    }).join('\n\n');
+  }
+  function full(){ var l = langText(); return $('msg').value + (l ? '\n\n' + l : ''); }
+  function fit(){ var m = $('msg'); m.style.height = 'auto'; m.style.height = m.scrollHeight + 'px'; }
+  function link(){ $('line').href = 'https://line.me/R/share?text=' + encodeURIComponent(full()); }
+  $('msg').oninput = function(){ fit(); link(); };
+  $('first').onclick = function(e){
+    var b = e.target.closest('[data-f]'); if (!b) return;
+    var old = '（初出' + first + '名）'; first = Math.max(0, first + +b.getAttribute('data-f')); $('firstN').textContent = first;
+    $('msg').value = $('msg').value.replace(old, '（初出' + first + '名）'); fit(); link();   // 直した文章はそのまま残す
+  };
+
+  function draw(){
+    var l = langText(); $('msgL').textContent = l; $('msgL').hidden = !l;
+    link();
     $('langBtns').innerHTML = Object.keys(LANGS).map(function(k){ var o = on.indexOf(k) >= 0; return '<button type="button" data-l="'+k+'" aria-pressed="'+o+'"'+(o?' class="on"':'')+'>'+LANGS[k].n+'</button>'; }).join('');
   }
   $('langBtns').onclick = function(e){
@@ -107,7 +148,7 @@ window.onerror = function(m, f, l){ var e = document.getElementById('sub'); if (
     try { localStorage.setItem(SAVE, JSON.stringify(on)); } catch(e){}
     draw();
   };
-  function show(ok){ $('langs').hidden = $('msg').hidden = $('line').hidden = $('copy').hidden = !ok; $('err').hidden = $('retry').hidden = ok !== false; }
+  function show(ok){ if (!ok) $('first').hidden = $('msgL').hidden = true; $('hint').hidden = $('langs').hidden = $('msg').hidden = $('line').hidden = $('copy').hidden = !ok; $('err').hidden = $('retry').hidden = ok !== false; }
 
   // 読むだけなので、返事が遅いときは待ったまま次を送り、先に返ってきたほうを使う（スマホの通信が固まることがある）
   var run = 0, busy = false;
@@ -140,9 +181,10 @@ window.onerror = function(m, f, l){ var e = document.getElementById('sub'); if (
         if (!j.ok) throw j.error;
         var d = j.data; if (!d.ok) throw d.reason;
         if (!d.people.length) throw d.date + 'に出勤する人がシフト表にいない';
-        data = d; loadedAt = Date.now(); draw();
+        data = d; loadedAt = Date.now(); first = 0; $('firstN').textContent = 0; $('msg').value = body();
+        $('hint').textContent = d.date + 'の分。文章はタッチして直せる';
         $('sub').textContent = '言葉を選んで「LINEで送る」→ グループを選んで送信';
-        show(true);
+        show(true); $('first').hidden = !d.short; draw(); fit();
       })
       .catch(function(e){ if (id !== run) return; $('sub').textContent = ''; $('err').textContent = String(e); show(false); })
       .then(function(){ if (id === run) busy = false; });
@@ -153,7 +195,7 @@ window.onerror = function(m, f, l){ var e = document.getElementById('sub'); if (
   // 「戻る」で開き直したときに、読み込みの途中で止まった画面が出ることがある
   window.addEventListener('pageshow', function(e){ if (e.persisted && busy) load(); });
   $('copy').onclick = function(){
-    var b = $('copy'), t = $('msg').textContent;
+    var b = $('copy'), t = full();
     var done = function(m){ b.textContent = m; setTimeout(function(){ b.textContent = '文章をコピー'; }, 2000); };
     var old = function(){
       var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select();
