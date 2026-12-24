@@ -90,7 +90,7 @@ window.onerror = function(m, f, l){ var e = document.getElementById('sub'); if (
   var first = 0;
   function body(){
     return data.short ? shortBody() :
-      'お疲れ様です。明日の出勤メンバーです。\nこちらのシフトに名前が無い方はお休みです。\n\n' + data.date + ST + ' ' + data.people.length + '人\n' + list(data.people);
+      'お疲れ様です。\n明日の出勤メンバーです\nこちらにお名前ない方はお休みでお願いいたします。\n\n' + data.date + ST + ' ' + data.people.length + '人\n' + list(data.people);
   }
   function fit(){ var m = $('msg'); m.style.height = 'auto'; m.style.height = m.scrollHeight + 'px'; }
   function link(){ $('line').href = 'https://line.me/R/share?text=' + encodeURIComponent($('msg').value); }
