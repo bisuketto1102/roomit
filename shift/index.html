@@ -487,6 +487,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
     S.conf = r.conf || {}; S.conf._ = {times: r.times || [], fixed: r.timesFixed};
     if (FIX && S.stores.indexOf(FIX) < 0) S.store = FIX = '';
     if (S.stores.length === 1) S.store = FIX = S.stores[0];   // 施設が1つなら選ばせない
+    else FIX = '';   // ?s= は最初に選んでおくだけ。ほかの施設にも変えられる
     hide('testPill', r.mode !== 'test');
     hide('sStore', false); renderStores();
     if (S.store) loadNames();
