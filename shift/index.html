@@ -290,7 +290,9 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
     hide('sName', false); hide('nameChg', true); $('nameTtl').textContent = '自分の名前をタッチ';
     $('names').innerHTML = '<div class="load">名前を読み込み中</div>';
     renum();
-    call('staff', {store: S.store, month: S.month}).then(function(r){
+    var st = S.store;
+    call('staff', {store: st, month: S.month}).then(function(r){
+      if (S.store !== st || S.person) return;   // 読み込み中に施設を変えた
       if (!r.groups.length){ $('names').innerHTML = '<div class="load" style="display:block">'+esc(S.month)+'のシフト表にこの施設の人がいない</div>'; return; }
       var many = r.groups.reduce(function(a,g){ return a+g.people.length; }, 0) > 14;
       $('names').innerHTML = (many ? '<input class="search" id="find" placeholder="名前で探す" autocomplete="off">' : '') +
@@ -304,7 +306,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
         Array.prototype.forEach.call(document.querySelectorAll('.nm'), function(b){ b.hidden = v && b.getAttribute('data-n').replace(/\s/g,'').indexOf(v) < 0; });
         Array.prototype.forEach.call(document.querySelectorAll('.gwrap'), function(w){ w.hidden = !w.querySelector('.nm:not([hidden])'); });
       };
-    }).catch(fail);
+    }).catch(function(e){ if (S.store === st) fail(e); });
   }
   $('names').onclick = function(e){
     var b = e.target.closest('[data-raw]'); if (!b || S.person) return;
@@ -407,8 +409,8 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
   function renderTimes(){
     $('times').innerHTML = '<div class="load">読み込み中</div>';
     loadPerson(S.month).then(function(p){
-      var list = S.times.slice();
-      if (!S.timesFixed) list = (p.usual || []).concat(list).filter(function(t,i,a){ return a.indexOf(t) === i; }).slice(0,9);
+      var cf = S.conf[S.store] || S.conf._, list = cf.times.slice();
+      if (!cf.fixed) list = (p.usual || []).concat(list).filter(function(t,i,a){ return a.indexOf(t) === i; }).slice(0,9);
       // いつもの時間がこの中にあれば最初から選んでおく。なければ自分で選んでもらう
       if (!S.time) S.time = (p.usual || []).filter(function(t){ return list.indexOf(t) >= 0; })[0] || '';
       $('times').innerHTML = '<div class="tgrid">' + list.map(function(t){ return '<button class="chip'+(S.time===t?' on':'')+'" data-t="'+esc(t)+'">'+esc(fmtT(t))+'</button>'; }).join('') + '</div>' +
@@ -453,7 +455,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
       var h = '<div class="ring'+(r.exists.length?' warn':'')+'"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' +
         (r.exists.length ? '<path d="M12 7v6M12 17h.01"/>' : '<path d="M5 12.5l4.5 4.5L19 7.5"/>') + '</svg></div>' +
         '<h2>' + (r.done.length ? (r.exists.length ? '一部だけ申請できた' : '申請できた') : '申請できなかった') + '</h2>' +
-        '<div style="color:var(--muted);font-size:14px">' + esc(S.person.name) + ' さん</div>';
+        '<div style="color:var(--muted);font-size:14px">' + esc(S.person.name) + ' さん（' + esc(S.store) + '）</div>';
       if (r.done.length) h += '<div class="box ok"><b>' + esc(lbl) + '</b>' + m.m + '月 ' + r.done.join('・') + '日</div>';
       if (r.exists.length) h += '<div class="box warn"><b>入れてない日</b>' + m.m + '月 ' + r.exists.join('・') + '日はもう入っていた。変えたいときは管理者へ</div>';
       if (r.mode === 'test') h += '<div class="box warn"><b>テスト中</b>本番のシフト表には書かれてない</div>';
@@ -482,7 +484,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
   /* ---- 起動 */
   call('boot', {}).then(function(r){
     S.stores = r.stores; S.months = r.months; S.month = r.defaultMonth; S.today = r.today;
-    S.times = r.times || []; S.timesFixed = r.timesFixed;
+    S.conf = r.conf || {}; S.conf._ = {times: r.times || [], fixed: r.timesFixed};
     if (FIX && S.stores.indexOf(FIX) < 0) S.store = FIX = '';
     if (S.stores.length === 1) S.store = FIX = S.stores[0];   // 施設が1つなら選ばせない
     hide('testPill', r.mode !== 'test');
