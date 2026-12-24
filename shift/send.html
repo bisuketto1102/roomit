@@ -46,6 +46,10 @@
   <button class="btn ghost" id="retry" hidden>もう一度読み込む</button>
 </div></div>
 <script>
+// 画面のプログラムが動かない端末で「読み込み中」のまま止まらないように、理由を出す
+window.onerror = function(m, f, l){ var e = document.getElementById('sub'); if (e) e.textContent = 'この画面が動かなかった。SafariかChromeで開いてみて（' + m + ' / ' + l + '）'; };
+</script>
+<script>
 (function(){
   var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiSZ2Htm1HZlcgqPn4JWsqnw8MlDu3QIgDPGkx6XQHWhqwA/exec';
   var q = new URLSearchParams(location.search), K = q.get('k') || '', ST = q.get('s') || '', loadedAt = 0;
@@ -93,13 +97,34 @@
   };
   function show(ok){ $('langs').hidden = $('msg').hidden = $('line').hidden = $('copy').hidden = !ok; $('err').hidden = $('retry').hidden = ok !== false; }
 
+  // 読むだけなので、返事が遅いときは待ったまま次を送り、先に返ってきたほうを使う（スマホの通信が固まることがある）
+  var run = 0, busy = false;
+  function ask(id){
+    return new Promise(function(ok, ng){
+      var left = 0, sent = 0, acs = [], tms = [], over = false;
+      function end(f, v){ if (over) return; over = true; tms.forEach(clearTimeout); acs.forEach(function(a){ try { a.abort(); } catch(e){} }); f(v); }
+      function go(){
+        if (over) return; if (id !== run) return end(ng, '');
+        var ac = window.AbortController ? new AbortController() : null; if (ac) acs.push(ac);
+        sent++; left++;
+        if (sent > 1) $('sub').textContent = '時間がかかっているので、もう一度読み込み中…';
+        fetch(API_URL, {method:'POST', cache:'no-store', signal: ac ? ac.signal : undefined, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({fn:'members', args:{k:K, store:ST}})})
+          .then(function(r){ return r.json(); })
+          .then(function(j){ end(ok, j); }, function(){ left--; if (!left && !over && sent < 4) tms.push(setTimeout(function(){ if (!left) go(); }, 800)); else if (!left) end(ng, NET); });
+      }
+      go();
+      [6000, 14000, 24000].forEach(function(ms){ tms.push(setTimeout(function(){ if (sent < 4) go(); }, ms)); });
+      tms.push(setTimeout(function(){ end(ng, NET); }, 40000));
+    });
+  }
+  var NET = 'つながらなかった。電波を確認してもう一度やって';
+
   function load(){
+    var id = ++run; busy = true;
     show(null); $('sub').textContent = '読み込み中…'; $('ttl').textContent = (ST ? ST + '・' : '') + '明日の出勤を送る';
-    var ac = window.AbortController ? new AbortController() : null, tm = setTimeout(function(){ if (ac) ac.abort(); }, 60000);
-    fetch(API_URL, {method:'POST', signal: ac ? ac.signal : undefined, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({fn:'members', args:{k:K, store:ST}})})
-      .then(function(r){ return r.json(); })
-      .catch(function(){ throw 'つながらなかった。電波を確認してもう一度やって'; })
+    ask(id)
       .then(function(j){
+        if (id !== run) return;
         if (!j.ok) throw j.error;
         var d = j.data; if (!d.ok) throw d.reason;
         if (!d.people.length) throw d.date + 'に出勤する人がシフト表にいない';
@@ -107,12 +132,14 @@
         $('sub').textContent = '言葉を選んで「LINEで送る」→ グループを選んで送信';
         show(true);
       })
-      .catch(function(e){ $('sub').textContent = ''; $('err').textContent = String(e); show(false); })
-      .finally(function(){ clearTimeout(tm); });
+      .catch(function(e){ if (id !== run) return; $('sub').textContent = ''; $('err').textContent = String(e); show(false); })
+      .then(function(){ if (id === run) busy = false; });
   }
   $('retry').onclick = load;
   // 前に開いた画面のまま、古い内容を送らないように読み直す
-  document.addEventListener('visibilitychange', function(){ if (!document.hidden && loadedAt && Date.now() - loadedAt > 10*60*1000) load(); });
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && (busy || (loadedAt && Date.now() - loadedAt > 10*60*1000))) load(); });
+  // 「戻る」で開き直したときに、読み込みの途中で止まった画面が出ることがある
+  window.addEventListener('pageshow', function(e){ if (e.persisted && busy) load(); });
   $('copy').onclick = function(){
     var b = $('copy'), t = $('msg').textContent;
     var done = function(m){ b.textContent = m; setTimeout(function(){ b.textContent = '文章をコピー'; }, 2000); };
