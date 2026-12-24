@@ -403,13 +403,12 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
     $('dayTags').innerHTML = ds.map(function(d){ return '<span class="dtag '+S.kind+'">'+d+'日</span>'; }).join('');
   }
 
-  /* ---- 5 時間（横に 9:00 / 9:30 / 10:00 始まり、縦に ラスト / 15:00 / 16:00 終わり） */
-  var TIMES = [];
-  ['last','15:00','16:00'].forEach(function(e){ ['9:00','9:30','10:00'].forEach(function(s){ TIMES.push(s + '-' + e); }); });
+  /* ---- 5 時間（選択肢は GAS 側で施設ごとに決める） */
   function renderTimes(){
     $('times').innerHTML = '<div class="load">読み込み中</div>';
     loadPerson(S.month).then(function(p){
-      var list = TIMES;
+      var list = S.times.slice();
+      if (!S.timesFixed) list = (p.usual || []).concat(list).filter(function(t,i,a){ return a.indexOf(t) === i; }).slice(0,9);
       // いつもの時間がこの中にあれば最初から選んでおく。なければ自分で選んでもらう
       if (!S.time) S.time = (p.usual || []).filter(function(t){ return list.indexOf(t) >= 0; })[0] || '';
       $('times').innerHTML = '<div class="tgrid">' + list.map(function(t){ return '<button class="chip'+(S.time===t?' on':'')+'" data-t="'+esc(t)+'">'+esc(fmtT(t))+'</button>'; }).join('') + '</div>' +
@@ -476,6 +475,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
   /* ---- 起動 */
   call('boot', {}).then(function(r){
     S.stores = r.stores; S.months = r.months; S.month = r.defaultMonth; S.today = r.today;
+    S.times = r.times || []; S.timesFixed = r.timesFixed;
     if (FIX && S.stores.indexOf(FIX) < 0) S.store = FIX = '';
     if (S.stores.length === 1) S.store = FIX = S.stores[0];   // 施設が1つなら選ばせない
     hide('testPill', r.mode !== 'test');
