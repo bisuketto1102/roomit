@@ -369,10 +369,10 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
         var w = (m.firstDow + d - 1) % 7;
         var key = m.y+'-'+('0'+m.m).slice(-2)+'-'+('0'+d).slice(-2);
         var c = p.days[d-1] || {mark:'',time:''};
-        var past = key < S.today, has = !!(c.mark || c.time), isOff = c.time==='×';
+        var shut = d < (m.from || 1), past = key < S.today || shut, has = !!(c.mark || c.time), isOff = c.time==='×';
         var cls = 'day' + (w===0?' su':'') + (w===6?' sa':'') + (key===S.today?' today':'') + (past?' x':'') + (!past&&has?' has'+(isOff?' o':' w'):'');
         var s = has ? (isOff ? '休み' : fmtT(c.time || c.mark).replace(/〜.*$/,'〜')) : '';
-        h += '<button class="'+cls+'" data-d="'+d+'" data-w="'+w+'"'+((past||has)?' data-x="1"':'')+'>'+d+'<span class="s">'+esc(s)+'</span></button>';
+        h += '<button class="'+cls+'" data-d="'+d+'" data-w="'+w+'"'+((past||has)?' data-x="1"':'')+(shut?' data-shut="1"':'')+'>'+d+'<span class="s">'+esc(s)+'</span></button>';
       }
       $('grid').innerHTML = h; paintSel();
     }).catch(function(e){ $('grid').innerHTML = '<div class="err" style="grid-column:1/8">'+esc(e)+'</div>'; });
@@ -388,7 +388,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
   }
   $('grid').onclick = function(e){
     var c = e.target.closest('[data-d]'); if (!c) return;
-    if (c.getAttribute('data-x')){ if (c.classList.contains('has')) toast('この日はもう入ってる。変えたいときは管理者へ'); return; }
+    if (c.getAttribute('data-x')){ if (c.getAttribute('data-shut')) toast('この日はもう締め切り。変えたいときは管理者へ'); else if (c.classList.contains('has')) toast('この日はもう入ってる。変えたいときは管理者へ'); return; }
     var d = Number(c.getAttribute('data-d')); if (S.sel[d]) delete S.sel[d]; else S.sel[d] = true;
     if (navigator.vibrate) navigator.vibrate(8);
     paintSel();
