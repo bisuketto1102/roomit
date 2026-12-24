@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roomit（試し）</title>
+<meta name="apple-mobile-web-app-title" content="Roomit試し">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#F2F2F7">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" type="image/png" href="../apple-touch-icon.png">
+<style>
+  html,body{margin:0;padding:0;height:100%;background:#F2F2F7;overflow:hidden}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
+</style>
+</head>
+<body>
+<!-- 帯なしの入口（試し）。中身は GAS の画面を枠の中で動かすだけ。データはここに置かない -->
+<iframe id="app" title="Roomit" allow="clipboard-write"></iframe>
+<script>
+  // 試す用の GAS（/exec）。本番の URL ではなく、試す用デプロイの URL を入れる
+  var EXEC = 'https://script.google.com/macros/s/AKfycbwe8iRnxnAubyP87KDqIMHQ7J09XLbSbEBF0ZHDKnRpKcjR7bTcuudF9-IB2aVkbdTs/exec';
+  var q = new URLSearchParams(location.search);
+  var p = q.get('p');
+  var src = EXEC + '?embed=1' + (p === 'admin' ? '&p=admin' : '');
+  document.getElementById('app').src = src;
+  document.title = p === 'admin' ? 'Roomit 管理（試し）' : 'Roomit（試し）';
+</script>
+</body>
+</html>
