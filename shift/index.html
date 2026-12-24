@@ -97,6 +97,8 @@
   .dtag.work{background:var(--work);color:#fff} .dtag.off{background:var(--off);color:#fff}
 
   /* 時間 */
+  #times .tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;width:100%}
+  #times .tgrid .chip{padding:11px 2px;text-align:center;white-space:nowrap;font-size:14px}
   .custom{display:flex;align-items:center;gap:8px;margin-top:10px}
   select{flex:1;font:inherit;font-size:16px;font-weight:700;padding:10px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink)}
 
@@ -401,13 +403,16 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
     $('dayTags').innerHTML = ds.map(function(d){ return '<span class="dtag '+S.kind+'">'+d+'日</span>'; }).join('');
   }
 
-  /* ---- 5 時間 */
+  /* ---- 5 時間（横に 9:00 / 9:30 / 10:00 始まり、縦に ラスト / 15:00 / 16:00 終わり） */
+  var TIMES = [];
+  ['last','15:00','16:00'].forEach(function(e){ ['9:00','9:30','10:00'].forEach(function(s){ TIMES.push(s + '-' + e); }); });
   function renderTimes(){
     $('times').innerHTML = '<div class="load">読み込み中</div>';
     loadPerson(S.month).then(function(p){
-      var list = (p.usual && p.usual.length) ? p.usual.slice(0,4) : ['9:00-last','10:00-15:00','10:00-16:00'];
-      if (!S.time || (S.time !== CUSTOM && list.indexOf(S.time) < 0)) S.time = list[0];
-      $('times').innerHTML = list.map(function(t){ return '<button class="chip'+(S.time===t?' on':'')+'" data-t="'+esc(t)+'">'+esc(fmtT(t))+'</button>'; }).join('') +
+      var list = TIMES;
+      // いつもの時間がこの中にあれば最初から選んでおく。なければ自分で選んでもらう
+      if (!S.time) S.time = (p.usual || []).filter(function(t){ return list.indexOf(t) >= 0; })[0] || '';
+      $('times').innerHTML = '<div class="tgrid">' + list.map(function(t){ return '<button class="chip'+(S.time===t?' on':'')+'" data-t="'+esc(t)+'">'+esc(fmtT(t))+'</button>'; }).join('') + '</div>' +
         '<button class="chip'+(S.time===CUSTOM?' on':'')+'" data-t="'+CUSTOM+'">ほかの時間</button>';
       hide('custom', S.time !== CUSTOM); upd();
     }).catch(function(e){ $('times').innerHTML = '<div class="err">'+esc(e)+'</div>'; });
@@ -428,7 +433,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
     var n = selDays().length, b = $('submit');
     b.className = 'btn' + (S.kind==='off' ? ' off' : '');
     b.disabled = !(S.person && S.kind && n && (S.kind==='off' || S.time));
-    b.textContent = !n ? '日付を選んでね' : (S.kind==='off' ? n + '日の休み希望を申請' : n + '日の出勤希望を申請（' + fmtT(timeVal()) + '）');
+    b.textContent = !n ? '日付を選んでね' : (S.kind==='work' && !S.time) ? '時間を選んでね' : (S.kind==='off' ? n + '日の休み希望を申請' : n + '日の出勤希望を申請（' + fmtT(timeVal()) + '）');
     if (badTime()){ b.disabled = true; $('err').textContent = '終わりの時間が始まりより前になってる'; }
     else $('err').textContent = '';
   }
