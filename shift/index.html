@@ -258,8 +258,11 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
   function call(fn, args){
     args = args || {}; args.k = K;
     if (!API_URL) return Promise.reject('準備中');
-    return fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({fn: fn, args: args})})
+    // 返事が来ないまま画面が止まらないように、90秒で打ち切る
+    var ac = window.AbortController ? new AbortController() : null, tm = setTimeout(function(){ if (ac) ac.abort(); }, 90000);
+    return fetch(API_URL, {method:'POST', signal: ac ? ac.signal : undefined, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({fn: fn, args: args})})
       .then(function(r){ return r.json(); })
+      .finally(function(){ clearTimeout(tm); })
       .catch(function(){ throw 'つながらなかった。電波を確認してもう一度やって'; })
       .then(function(j){ if (!j.ok) throw j.error; return j.data; });
   }
@@ -306,7 +309,11 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
         Array.prototype.forEach.call(document.querySelectorAll('.nm'), function(b){ b.hidden = v && b.getAttribute('data-n').replace(/\s/g,'').indexOf(v) < 0; });
         Array.prototype.forEach.call(document.querySelectorAll('.gwrap'), function(w){ w.hidden = !w.querySelector('.nm:not([hidden])'); });
       };
-    }).catch(function(e){ if (S.store === st) fail(e); });
+    }).catch(function(e){
+      if (S.store !== st || S.person) return;
+      $('names').innerHTML = '<div class="err">'+esc(e)+'</div><button class="btn ghost" id="namesRetry">もう一度読み込む</button>';
+      $('namesRetry').onclick = loadNames;
+    });
   }
   $('names').onclick = function(e){
     var b = e.target.closest('[data-raw]'); if (!b || S.person) return;
@@ -359,13 +366,15 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
     paintSel();
   };
   function renderCal(){
-    var m = mo();
+    var m = mo(), who = S.person;
+    var stale = function(){ return S.month !== m.name || S.person !== who; };   // 読み込み中に月や人を変えた
     $('calT').innerHTML = m.m + '月<small>' + (S.kind==='work' ? '出勤したい日' : '休みたい日') + '</small>';
     $('lgSel').style.background = S.kind==='work' ? 'var(--work)' : 'var(--off)';
     $('mtabs').innerHTML = S.months.length > 1 ? S.months.map(function(x){ return '<button class="chip'+(x.name===S.month?' on':'')+'" data-m="'+esc(x.name)+'">'+x.m+'月</button>'; }).join('') : '';
     $('quick').innerHTML = ['日','月','火','水','木','金','土'].map(function(w,i){ return '<button class="chip" data-q="'+i+'">毎週'+w+'</button>'; }).join('');
     $('grid').innerHTML = '<div class="load" style="grid-column:1/8;padding:30px 0;justify-content:center">読み込み中</div>';
     loadPerson(S.month).then(function(p){
+      if (stale()) return;
       if (!p.ok){ $('grid').innerHTML = '<div class="err" style="grid-column:1/8">'+esc(p.reason)+'</div>'; return; }
       var h = '';
       for (var i=0;i<m.firstDow;i++) h += '<div class="day emp"></div>';
@@ -379,7 +388,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
         h += '<button class="'+cls+'" data-d="'+d+'" data-w="'+w+'"'+((past||has)?' data-x="1"':'')+(shut?' data-shut="1"':'')+'>'+d+'<span class="s">'+esc(s)+'</span></button>';
       }
       $('grid').innerHTML = h; paintSel();
-    }).catch(function(e){ $('grid').innerHTML = '<div class="err" style="grid-column:1/8">'+esc(e)+'</div>'; });
+    }).catch(function(e){ if (stale()) return; $('grid').innerHTML = '<div class="err" style="grid-column:1/8">'+esc(e)+'</div>'; });
   }
   function paintSel(){
     var lbl = S.kind==='work' ? '出勤' : '休み';
@@ -408,7 +417,10 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
   /* ---- 5 時間（選択肢は GAS 側で施設ごとに決める） */
   function renderTimes(){
     $('times').innerHTML = '<div class="load">読み込み中</div>';
-    loadPerson(S.month).then(function(p){
+    var mon = S.month, who = S.person;
+    var stale = function(){ return S.month !== mon || S.person !== who; };
+    loadPerson(mon).then(function(p){
+      if (stale()) return;
       var cf = S.conf[S.store] || S.conf._, list = cf.times.slice();
       if (!cf.fixed) list = (p.usual || []).concat(list).filter(function(t,i,a){ return a.indexOf(t) === i; }).slice(0,9);
       // いつもの時間がこの中にあれば最初から選んでおく。なければ自分で選んでもらう
@@ -416,7 +428,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
       $('times').innerHTML = '<div class="tgrid">' + list.map(function(t){ return '<button class="chip'+(S.time===t?' on':'')+'" data-t="'+esc(t)+'">'+esc(fmtT(t))+'</button>'; }).join('') + '</div>' +
         '<button class="chip'+(S.time===CUSTOM?' on':'')+'" data-t="'+CUSTOM+'">ほかの時間</button>';
       hide('custom', S.time !== CUSTOM); upd();
-    }).catch(function(e){ $('times').innerHTML = '<div class="err">'+esc(e)+'</div>'; });
+    }).catch(function(e){ if (stale()) return; $('times').innerHTML = '<div class="err">'+esc(e)+'</div>'; });
   }
   $('times').onclick = function(e){ var b = e.target.closest('[data-t]'); if (!b) return; S.time = b.getAttribute('data-t'); renderTimes(); };
   (function(){
@@ -430,7 +442,11 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
   function badTime(){ var e = $('tEnd').value; return S.kind==='work' && S.time===CUSTOM && e!=='last' && mins(e) <= mins($('tStart').value); }
 
   /* ---- 申請 */
+  // 送信中は、結果が出るまでほかの操作を止める（途中で変えると、違う結果が出てしまう）
+  function sending(on){ S.sending = on; $('main').inert = on; }
+  document.addEventListener('click', function(e){ if (S.sending){ e.stopPropagation(); e.preventDefault(); } }, true);
   function upd(){
+    if (S.sending) return;
     var n = selDays().length, b = $('submit');
     b.className = 'btn' + (S.kind==='off' ? ' off' : '');
     b.disabled = !(S.person && S.kind && n && (S.kind==='off' || S.time));
@@ -440,22 +456,24 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
   }
   $('tStart').onchange = $('tEnd').onchange = upd;
   $('submit').onclick = function(){
-    var b = $('submit'); b.disabled = true; b.textContent = '送信中…';
-    var m = mo(), kind = S.kind;
+    var b = $('submit'); if (S.sending) return;
+    var m = mo(), kind = S.kind, who = S.person, st = S.store;
     var req = {store: S.store, rawName: S.person.raw, month: S.month, type: kind, days: selDays(), time: timeVal()};
     // 混み合っているとき（まだ何も書かれていない）は、自動で2回までやり直す
+    sending(true); b.disabled = true; b.textContent = '送信中…';
     var send = function(left){ return call('submit', req).then(function(r){
       if (!r.busy || !left) return r;
       b.textContent = '混み合ってる。そのまま待ってね…';
       return new Promise(function(ok){ setTimeout(ok, 2000 + Math.random()*3000); }).then(function(){ return send(left-1); });
     }); };
     send(2).then(function(r){
+      sending(false);
       if (!r.ok){ upd(); $('err').textContent = r.reason; return; }
       var lbl = kind==='off' ? '休み希望' : '出勤希望 ' + fmtT(r.time);
       var h = '<div class="ring'+(r.exists.length?' warn':'')+'"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' +
         (r.exists.length ? '<path d="M12 7v6M12 17h.01"/>' : '<path d="M5 12.5l4.5 4.5L19 7.5"/>') + '</svg></div>' +
         '<h2>' + (r.done.length ? (r.exists.length ? '一部だけ申請できた' : '申請できた') : '申請できなかった') + '</h2>' +
-        '<div style="color:var(--muted);font-size:14px">' + esc(S.person.name) + ' さん（' + esc(S.store) + '）</div>';
+        '<div style="color:var(--muted);font-size:14px">' + esc(who.name) + ' さん（' + esc(st) + '）</div>';
       if (r.done.length) h += '<div class="box ok"><b>' + esc(lbl) + '</b>' + m.m + '月 ' + r.done.join('・') + '日</div>';
       if (r.exists.length) h += '<div class="box warn"><b>入れてない日</b>' + m.m + '月 ' + r.exists.join('・') + '日はもう入っていた。変えたいときは管理者へ</div>';
       if (r.mode === 'test') h += '<div class="box warn"><b>テスト中</b>本番のシフト表には書かれてない</div>';
@@ -469,7 +487,8 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
       $('other').onclick = function(){ reset(true); loadNames(); window.scrollTo({top:0, behavior:'smooth'}); };
     }).catch(function(e){
       // 送信だけ届いていることがあるので、カレンダーは読み直す
-      S.data = {}; upd(); $('err').textContent = typeof e === 'string' ? e : '送れなかった。もう一度押して';
+      sending(false);
+      S.data = {}; upd(); $('err').textContent = typeof e === 'string' ? e + '（もう一度押しても二重には入らない）' : '送れなかった。もう一度押して';
     });
   };
 
