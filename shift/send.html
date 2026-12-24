@@ -72,9 +72,8 @@
 
   function draw(){
     var x = data.date.match(/^(\d+)月(\d+)日（(.)）/), out = [
-      'お疲れ様です。明日の出勤メンバーです。\n\n' + data.date + ST + ' ' + data.people.length + '人\n' +
-      data.people.map(function(p){ return '・' + p.name.replace(/　/g,' ') + (p.start ? ' ' + p.start : ''); }).join('\n') +
-      '\n\nこちらのシフトに名前が無い方はお休みです。'];
+      'お疲れ様です。明日の出勤メンバーです。\nこちらのシフトに名前が無い方はお休みです。\n\n' + data.date + ST + ' ' + data.people.length + '人\n' +
+      data.people.map(function(p){ return '・' + p.name.replace(/　/g,' ') + (p.start ? ' ' + p.start : ''); }).join('\n')];
     Object.keys(LANGS).forEach(function(k){
       if (on.indexOf(k) < 0) return;
       var L = LANGS[k], D = L.d.replace('{m}', x[1]).replace('{d}', x[2]).replace('{w}', L.w['日月火水木金土'.indexOf(x[3])]);
