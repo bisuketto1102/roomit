@@ -41,6 +41,8 @@
         font-size:12px;font-weight:800;display:flex;align-items:center;gap:5px}
   .pill::before{content:'';width:7px;height:7px;border-radius:50%;background:#E8A33D}
 
+  .lang{flex:0 0 auto;max-width:132px;font-size:14px;padding:7px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+  .note{flex-basis:100%;font-size:13px;color:var(--muted);margin-top:10px}
   main{max-width:560px;margin:0 auto;padding:14px 14px calc(120px + env(safe-area-inset-bottom))}
   .sec{background:var(--surface);border-radius:16px;padding:16px;margin-bottom:12px;
        box-shadow:0 1px 0 rgba(16,32,48,.04);animation:rise .45s var(--ease) both}
@@ -137,7 +139,7 @@
        padding-top:6px;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;
        transition:transform .25s var(--spring),background .15s,color .15s;-webkit-user-select:none;user-select:none}
   .day:active{transform:scale(.9);transition-duration:.06s}
-  .day .s{font-size:9.5px;font-weight:700;color:var(--muted);line-height:1.15;margin-top:3px;text-align:center;max-width:100%;padding:0 2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .day .s{font-size:9.5px;font-weight:700;color:var(--muted);line-height:1.7;margin-top:0;text-align:center;max-width:100%;padding:0 2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .day.su{color:#D0495F} .day.sa{color:var(--work)}
   .day.today::after{content:'';position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--action)}
   .day.x{background:transparent;color:#C3CAD1;box-shadow:inset 0 0 0 1.5px #E6EAEE}
@@ -178,41 +180,42 @@
 <header>
   <div class="top">
     <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M8.5 14.5l2.3 2.3 4.7-4.7"/></svg></div>
-    <div class="ttl"><b>シフト申請</b><small id="sub">読み込み中…</small></div>
-    <div class="pill" id="testPill" hidden>テスト</div>
+    <div class="ttl"><b data-t>シフト申請</b><small id="sub">…</small></div>
+    <div class="pill" id="testPill" hidden data-t>テスト</div>
+    <select class="lang" id="lang" aria-label="Language" hidden></select>
   </div>
 </header>
 
 <main id="main">
   <section class="sec" id="sStore" hidden>
-    <div class="sh"><span class="num">1</span><b>施設</b><button class="link" id="storeChg" hidden>変える</button></div>
+    <div class="sh"><span class="num">1</span><b data-t>施設</b><button class="link" id="storeChg" hidden data-t>変える</button></div>
     <div class="chips" id="stores"></div>
   </section>
 
   <section class="sec" id="sName" hidden>
-    <div class="sh"><span class="num" id="nNum">2</span><b id="nameTtl">自分の名前をタッチ</b><button class="link" id="nameChg" hidden>選び直す</button></div>
+    <div class="sh"><span class="num" id="nNum">2</span><b id="nameTtl" data-t>自分の名前をタッチ</b><button class="link" id="nameChg" hidden data-t>選び直す</button></div>
     <div id="names"></div>
   </section>
 
   <section class="sec" id="sKind" hidden>
-    <div class="sh"><span class="num" id="kNum">3</span><b>どっちを申請する？</b></div>
+    <div class="sh"><span class="num" id="kNum">3</span><b data-t>どっちを申請する？</b></div>
     <div class="seg">
-      <button class="kind work" data-k="work"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>出勤希望</button>
-      <button class="kind off" data-k="off"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></i>休み希望</button>
+      <button class="kind work" data-k="work"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span data-t>出勤希望</span></button>
+      <button class="kind off" data-k="off"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></i><span data-t>休み希望</span></button>
     </div>
   </section>
 
   <section class="sec" id="sDate" hidden>
-    <div class="sh"><span class="num" id="dNum">4</span><b id="dateTtl">日付</b></div>
+    <div class="sh"><span class="num" id="dNum">4</span><b id="dateTtl" data-t>日付</b></div>
     <button class="datebtn" id="openCal">
       <i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></i>
-      <span><b id="dateBtnT">日付</b><small id="dateBtnS">カレンダーでまとめて選べる</small></span>
+      <span><b id="dateBtnT" data-t>日付</b><small id="dateBtnS" data-t>カレンダーでまとめて選べる</small></span>
     </button>
     <div class="days" id="dayTags"></div>
   </section>
 
   <section class="sec" id="sTime" hidden>
-    <div class="sh"><span class="num" id="tNum">5</span><b>時間</b></div>
+    <div class="sh"><span class="num" id="tNum">5</span><b data-t>時間</b></div>
     <div class="chips" id="times"></div>
     <div class="custom" id="custom" hidden><select id="tStart"></select><span>〜</span><select id="tEnd"></select></div>
   </section>
@@ -221,7 +224,7 @@
 </main>
 
 <div class="dock" id="dock" hidden><div class="inner">
-  <button class="btn" id="submit" disabled>申請する</button>
+  <button class="btn" id="submit" disabled data-t>申請する</button>
   <div class="err" id="err"></div>
 </div></div>
 
@@ -230,14 +233,14 @@
   <div class="grab"></div>
   <div class="calh"><h2 id="calT"></h2><div class="mtabs" id="mtabs"></div></div>
   <div class="quick" id="quick"></div>
-  <div class="dow"><div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div></div>
+  <div class="dow" id="dow"></div>
   <div class="grid" id="grid"></div>
   <div class="legend">
-    <span><i id="lgSel"></i>選んだ日</span>
-    <span><i style="background:#fff;box-shadow:inset 0 0 0 1.5px #E6EAEE"></i>もう入っている日</span>
-    <span><i style="box-shadow:inset 0 0 0 1.5px #E6EAEE"></i>過ぎた日</span>
+    <span><i id="lgSel"></i><span data-t>選んだ日</span></span>
+    <span><i style="background:#fff;box-shadow:inset 0 0 0 1.5px #E6EAEE"></i><span data-t>もう入っている日</span></span>
+    <span><i style="box-shadow:inset 0 0 0 1.5px #E6EAEE"></i><span data-t>過ぎた日</span></span>
   </div>
-  <div class="pair"><button class="btn ghost" id="calClr">クリア</button><button class="btn" id="calOk">決定</button></div>
+  <div class="pair"><button class="btn ghost" id="calClr" data-t>クリア</button><button class="btn" id="calOk" data-t>決定</button></div>
 </div></div>
 
 <div class="toast" id="toast"></div>
@@ -246,6 +249,7 @@
 /* ===== つなぎ先（GAS の /exec）。デプロイ後にここだけ書き換える ===== */
 var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiSZ2Htm1HZlcgqPn4JWsqnw8MlDu3QIgDPGkx6XQHWhqwA/exec';
 </script>
+<script src="lang.js?v=1"></script>
 <script>
 (function(){
   var q = new URLSearchParams(location.search);
@@ -254,6 +258,48 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
   var $ = function(id){ return document.getElementById(id); };
   var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
   var CUSTOM = '__c';
+
+  /* ---- 言葉（訳は lang.js。読み込めなくても日本語で動く） */
+  var LX = window.SHIFT_LANG || null, LG = 'ja';
+  function tr(k, v){
+    var i = LX ? LX.order.indexOf(LG) : -1, t = (i >= 0 && LX.t[k]) ? LX.t[k][i] : k;
+    return v ? t.replace(/\{(\w)\}/g, function(a, x){ return v[x] === undefined ? a : v[x]; }) : t;
+  }
+  function trErr(e){   // GAS から来る日本語の説明
+    e = String(e);
+    if (LG === 'ja' || !LX || LX.t[e]) return tr(e);
+    if (e.indexOf('締め切った日が入ってる') === 0) return tr('締め切った日が入ってる');
+    return tr('エラーが出た。もう一度押して、だめなら管理者へ') + '（' + e + '）';
+  }
+  function monthL(m){ if (LG === 'ja' || !LX) return m + '月'; var f = LX.month[LG]; return typeof f === 'string' ? f.replace('{m}', m) : f[m-1]; }
+  function daysL(m, ds){ return LG === 'ja' ? m + '月 ' + ds.join('・') + '日' : monthL(m) + ': ' + ds.join(', '); }
+  function dowL(){ return LG === 'ja' || !LX ? ['日','月','火','水','木','金','土'] : LX.dow[LG]; }
+  function setT(id, k){ var e = $(id); e.setAttribute('data-t', k); e.textContent = tr(k); }
+  function staticL(){
+    document.documentElement.lang = LG; document.title = tr('シフト申請');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function(e){
+      var k = e.getAttribute('data-t'); if (!k){ k = e.textContent; e.setAttribute('data-t', k); }
+      e.textContent = tr(k);
+    });
+    $('dow').innerHTML = dowL().map(function(w){ return '<div>'+esc(w)+'</div>'; }).join('');
+  }
+  (function(){
+    if (!LX) return;
+    try { LG = localStorage.getItem('shiftLang') || (navigator.language || 'ja').slice(0,2).toLowerCase(); } catch(e){}
+    if (!LX.names[LG]) LG = 'ja';
+    $('lang').innerHTML = Object.keys(LX.names).map(function(k){ return '<option value="'+k+'"'+(k===LG?' selected':'')+'>'+LX.names[k]+'</option>'; }).join('');
+    $('lang').hidden = false;
+    $('lang').onchange = function(){
+      LG = $('lang').value; try { localStorage.setItem('shiftLang', LG); } catch(e){}
+      staticL();
+      if (!S.months.length){ if (S.bootErr) showBootErr(); return; }
+      renderStores(); renderPicked();
+      if ($('find')) $('find').placeholder = tr('名前で探す');
+      if (S.kind === 'work') renderTimes();
+      if (!$('sDone').hidden && S.redraw) S.redraw();
+      if (S.kind) upd();
+    };
+  })();
 
   function call(fn, args){
     args = args || {}; args.k = K;
@@ -269,7 +315,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
   function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(function(){ t.classList.remove('on'); }, 2600); }
   function mo(){ for (var i=0;i<S.months.length;i++) if (S.months[i].name===S.month) return S.months[i]; }
   function initial(n){ return String(n).replace(/\s/g,'').charAt(0); }
-  function fmtT(t){ return String(t).replace('-','〜').replace('last','ラスト'); }
+  function fmtT(t){ return String(t).replace('-','〜').replace('last',tr('ラスト')); }
   function hide(id, h){ $(id).hidden = !!h; }
   function renum(){ var n=1; ['sStore','sName','sKind','sDate','sTime'].forEach(function(id){ var s=$(id); if (!s.hidden){ var e=s.querySelector('.num'); if (e) e.textContent=n++; } }); }
 
@@ -279,7 +325,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
     $('stores').innerHTML = list.map(function(s){ return '<button class="chip'+(s===S.store?' on':'')+'" data-s="'+esc(s)+'">'+esc(s)+'</button>'; }).join('');
     hide('storeChg', !S.store || FIX);
     hide('sStore', !!FIX);
-    $('sub').textContent = S.store ? S.store + '・' + (mo() ? mo().m + '月分' : '') : '施設を選んでね';
+    $('sub').textContent = S.store ? S.store + '・' + (mo() ? (LG==='ja' ? mo().m + '月分' : monthL(mo().m)) : '') : tr('施設を選んでね');
     renum();
   }
   $('stores').onclick = function(e){
@@ -290,15 +336,15 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
 
   /* ---- 2 名前 */
   function loadNames(){
-    hide('sName', false); hide('nameChg', true); $('nameTtl').textContent = '自分の名前をタッチ';
-    $('names').innerHTML = '<div class="load">名前を読み込み中</div>';
+    hide('sName', false); hide('nameChg', true); setT('nameTtl', '自分の名前をタッチ');
+    $('names').innerHTML = '<div class="load"><span data-t="名前を読み込み中">'+tr('名前を読み込み中')+'</span></div>';
     renum();
     var st = S.store;
     call('staff', {store: st, month: S.month}).then(function(r){
       if (S.store !== st || S.person) return;   // 読み込み中に施設を変えた
-      if (!r.groups.length){ $('names').innerHTML = '<div class="load" style="display:block">'+esc(S.month)+'のシフト表にこの施設の人がいない</div>'; return; }
+      if (!r.groups.length){ $('names').innerHTML = '<div class="load" style="display:block">'+esc(tr('シフト表にこの施設の人がいない'))+'</div>'; return; }
       var many = r.groups.reduce(function(a,g){ return a+g.people.length; }, 0) > 14;
-      $('names').innerHTML = (many ? '<input class="search" id="find" placeholder="名前で探す" autocomplete="off">' : '') +
+      $('names').innerHTML = (many ? '<input class="search" id="find" placeholder="'+esc(tr('名前で探す'))+'" autocomplete="off">' : '') +
         r.groups.map(function(g){
           return '<div class="gwrap">' + (g.label ? '<div class="grp">'+esc(g.label)+'</div>' : '') + '<div class="names">' +
             g.people.map(function(p){ return '<button class="nm" data-raw="'+esc(p.raw)+'" data-n="'+esc(p.name)+'"><span class="av">'+esc(initial(p.name))+'</span><span>'+esc(p.name)+'</span></button>'; }).join('') +
@@ -311,14 +357,14 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
       };
     }).catch(function(e){
       if (S.store !== st || S.person) return;
-      $('names').innerHTML = '<div class="err">'+esc(e)+'</div><button class="btn ghost" id="namesRetry">もう一度読み込む</button>';
+      $('names').innerHTML = '<div class="err">'+esc(trErr(e))+'</div><button class="btn ghost" id="namesRetry" data-t="もう一度読み込む">'+tr('もう一度読み込む')+'</button>';
       $('namesRetry').onclick = loadNames;
     });
   }
   $('names').onclick = function(e){
     var b = e.target.closest('[data-raw]'); if (!b || S.person) return;
     S.person = {raw: b.getAttribute('data-raw'), name: b.getAttribute('data-n')};
-    $('nameTtl').textContent = '名前';
+    setT('nameTtl', '名前');
     $('names').innerHTML = '<div class="me"><span class="av">'+esc(initial(S.person.name))+'</span><div><b>'+esc(S.person.name)+'</b><small>'+esc(S.store)+'</small></div></div>';
     hide('nameChg', false); hide('sKind', false); renum();
     loadPerson(S.month);
@@ -339,7 +385,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
     var k = b.getAttribute('data-k'); if (k === S.kind) return;
     S.kind = k; S.sel = {};
     Array.prototype.forEach.call(document.querySelectorAll('.kind'), function(x){ x.classList.toggle('on', x===b); });
-    $('dateTtl').textContent = k==='work' ? '出勤したい日' : '休みたい日';
+    setT('dateTtl', k==='work' ? '出勤したい日' : '休みたい日');
     hide('sDate', false); hide('sDone', true); hide('dock', false);
     if (k==='work'){ hide('sTime', false); renderTimes(); } else { hide('sTime', true); }
     renum(); renderPicked(); upd();
@@ -353,7 +399,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
   $('mtabs').onclick = function(e){
     var b = e.target.closest('[data-m]'); if (!b) return;
     var m = b.getAttribute('data-m'); if (m === S.month) return;
-    if (Object.keys(S.sel).length){ S.sel = {}; toast('月を変えたので、選んだ日はクリアしたよ'); }
+    if (Object.keys(S.sel).length){ S.sel = {}; toast(tr('月を変えたので、選んだ日はクリアしたよ')); }
     S.month = m; renderStores(); renderCal(); if (S.kind==='work') renderTimes();
   };
   $('quick').onclick = function(e){
@@ -368,14 +414,14 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
   function renderCal(){
     var m = mo(), who = S.person;
     var stale = function(){ return S.month !== m.name || S.person !== who; };   // 読み込み中に月や人を変えた
-    $('calT').innerHTML = m.m + '月<small>' + (S.kind==='work' ? '出勤したい日' : '休みたい日') + '</small>';
+    $('calT').innerHTML = monthL(m.m) + '<small>' + tr(S.kind==='work' ? '出勤したい日' : '休みたい日') + '</small>';
     $('lgSel').style.background = S.kind==='work' ? 'var(--work)' : 'var(--off)';
-    $('mtabs').innerHTML = S.months.length > 1 ? S.months.map(function(x){ return '<button class="chip'+(x.name===S.month?' on':'')+'" data-m="'+esc(x.name)+'">'+x.m+'月</button>'; }).join('') : '';
-    $('quick').innerHTML = ['日','月','火','水','木','金','土'].map(function(w,i){ return '<button class="chip" data-q="'+i+'">毎週'+w+'</button>'; }).join('');
-    $('grid').innerHTML = '<div class="load" style="grid-column:1/8;padding:30px 0;justify-content:center">読み込み中</div>';
+    $('mtabs').innerHTML = S.months.length > 1 ? S.months.map(function(x){ return '<button class="chip'+(x.name===S.month?' on':'')+'" data-m="'+esc(x.name)+'">'+esc(monthL(x.m))+'</button>'; }).join('') : '';
+    $('quick').innerHTML = (LG==='ja' ? dowL().map(function(w){ return '毎週'+w; }) : LX.every[LG]).map(function(w,i){ return '<button class="chip" data-q="'+i+'">'+esc(w)+'</button>'; }).join('');
+    $('grid').innerHTML = '<div class="load" style="grid-column:1/8;padding:30px 0;justify-content:center">'+tr('読み込み中')+'</div>';
     loadPerson(S.month).then(function(p){
       if (stale()) return;
-      if (!p.ok){ $('grid').innerHTML = '<div class="err" style="grid-column:1/8">'+esc(p.reason)+'</div>'; return; }
+      if (!p.ok){ $('grid').innerHTML = '<div class="err" style="grid-column:1/8">'+esc(trErr(p.reason))+'</div>'; return; }
       var h = '';
       for (var i=0;i<m.firstDow;i++) h += '<div class="day emp"></div>';
       for (var d=1; d<=m.days; d++){
@@ -384,14 +430,14 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
         var c = p.days[d-1] || {mark:'',time:''};
         var shut = d < (m.from || 1), past = key < S.today || shut, has = !!(c.mark || c.time), isOff = c.time==='×';
         var cls = 'day' + (w===0?' su':'') + (w===6?' sa':'') + (key===S.today?' today':'') + (past?' x':'') + (!past&&has?' has'+(isOff?' o':' w'):'');
-        var s = has ? (isOff ? '休み' : fmtT(c.time || c.mark).replace(/〜.*$/,'〜')) : '';
+        var s = has ? (isOff ? tr('休み') : (c.time ? fmtT(c.time) : tr(c.mark)).replace(/〜.*$/,'〜')) : '';
         h += '<button class="'+cls+'" data-d="'+d+'" data-w="'+w+'"'+((past||has)?' data-x="1"':'')+(shut?' data-shut="1"':'')+'>'+d+'<span class="s">'+esc(s)+'</span></button>';
       }
       $('grid').innerHTML = h; paintSel();
-    }).catch(function(e){ if (stale()) return; $('grid').innerHTML = '<div class="err" style="grid-column:1/8">'+esc(e)+'</div>'; });
+    }).catch(function(e){ if (stale()) return; $('grid').innerHTML = '<div class="err" style="grid-column:1/8">'+esc(trErr(e))+'</div>'; });
   }
   function paintSel(){
-    var lbl = S.kind==='work' ? '出勤' : '休み';
+    var lbl = tr(S.kind==='work' ? '出勤' : '休み');
     Array.prototype.forEach.call(document.querySelectorAll('#grid .day[data-d]'), function(c){
       if (c.getAttribute('data-x')) return;
       var on = !!S.sel[Number(c.getAttribute('data-d'))];
@@ -401,7 +447,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
   }
   $('grid').onclick = function(e){
     var c = e.target.closest('[data-d]'); if (!c) return;
-    if (c.getAttribute('data-x')){ if (c.getAttribute('data-shut')) toast('この日はもう締め切り。変えたいときは管理者へ'); else if (c.classList.contains('has')) toast('この日はもう入ってる。変えたいときは管理者へ'); return; }
+    if (c.getAttribute('data-x')){ if (c.getAttribute('data-shut')) toast(tr('この日はもう締め切り。変えたいときは管理者へ')); else if (c.classList.contains('has')) toast(tr('この日はもう入ってる。変えたいときは管理者へ')); return; }
     var d = Number(c.getAttribute('data-d')); if (S.sel[d]) delete S.sel[d]; else S.sel[d] = true;
     if (navigator.vibrate) navigator.vibrate(8);
     paintSel();
@@ -409,14 +455,14 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
   function selDays(){ return Object.keys(S.sel).map(Number).sort(function(a,b){ return a-b; }); }
   function renderPicked(){
     var ds = selDays(), m = mo();
-    $('dateBtnT').textContent = ds.length ? m.m + '月の' + ds.length + '日を選んだ' : '日付';
-    $('dateBtnS').textContent = ds.length ? 'タッチして変える' : 'カレンダーでまとめて選べる';
-    $('dayTags').innerHTML = ds.map(function(d){ return '<span class="dtag '+S.kind+'">'+d+'日</span>'; }).join('');
+    $('dateBtnT').textContent = ds.length ? (LG==='ja' ? m.m + '月の' : monthL(m.m) + ': ') + tr('{n}日を選んだ', {n: ds.length}) : tr('日付');
+    $('dateBtnS').textContent = tr(ds.length ? 'タッチして変える' : 'カレンダーでまとめて選べる');
+    $('dayTags').innerHTML = ds.map(function(d){ return '<span class="dtag '+S.kind+'">'+d+(LG==='ja'?'日':'')+'</span>'; }).join('');
   }
 
   /* ---- 5 時間（選択肢は GAS 側で施設ごとに決める） */
   function renderTimes(){
-    $('times').innerHTML = '<div class="load">読み込み中</div>';
+    $('times').innerHTML = '<div class="load">'+tr('読み込み中')+'</div>';
     var mon = S.month, who = S.person;
     var stale = function(){ return S.month !== mon || S.person !== who; };
     loadPerson(mon).then(function(p){
@@ -425,16 +471,17 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
       if (!cf.fixed) list = (p.usual || []).concat(list).filter(function(t,i,a){ return a.indexOf(t) === i; }).slice(0,9);
       // いつもの時間がこの中にあれば最初から選んでおく。なければ自分で選んでもらう
       if (!S.time) S.time = (p.usual || []).filter(function(t){ return list.indexOf(t) >= 0; })[0] || '';
-      $('times').innerHTML = '<div class="tgrid">' + list.map(function(t){ return '<button class="chip'+(S.time===t?' on':'')+'" data-t="'+esc(t)+'">'+esc(fmtT(t))+'</button>'; }).join('') + '</div>' +
-        '<button class="chip'+(S.time===CUSTOM?' on':'')+'" data-t="'+CUSTOM+'">ほかの時間</button>';
+      $('times').innerHTML = '<div class="tgrid">' + list.map(function(t){ return '<button class="chip'+(S.time===t?' on':'')+'" data-tm="'+esc(t)+'">'+esc(fmtT(t))+'</button>'; }).join('') + '</div>' +
+        '<button class="chip'+(S.time===CUSTOM?' on':'')+'" data-tm="'+CUSTOM+'">'+esc(tr('ほかの時間'))+'</button>' +
+        (LG==='ja' ? '' : '<div class="note">'+esc(tr('※「Last」は仕事が終わるまで'))+'</div>');
       hide('custom', S.time !== CUSTOM); upd();
-    }).catch(function(e){ if (stale()) return; $('times').innerHTML = '<div class="err">'+esc(e)+'</div>'; });
+    }).catch(function(e){ if (stale()) return; $('times').innerHTML = '<div class="err">'+esc(trErr(e))+'</div>'; });
   }
-  $('times').onclick = function(e){ var b = e.target.closest('[data-t]'); if (!b) return; S.time = b.getAttribute('data-t'); renderTimes(); };
+  $('times').onclick = function(e){ var b = e.target.closest('[data-tm]'); if (!b) return; S.time = b.getAttribute('data-tm'); renderTimes(); };
   (function(){
     var a='', b='';
     for (var h=6; h<=22; h++) for (var m=0; m<60; m+=30){ var t = h+':'+(m?'30':'00'); a += '<option'+(t==='9:00'?' selected':'')+'>'+t+'</option>'; b += '<option'+(t==='16:00'?' selected':'')+'>'+t+'</option>'; }
-    $('tStart').innerHTML = a; $('tEnd').innerHTML = b + '<option value="last">ラスト</option>';
+    $('tStart').innerHTML = a; $('tEnd').innerHTML = b + '<option value="last" data-t>ラスト</option>';
   })();
   function timeVal(){ return S.kind!=='work' ? '×' : (S.time===CUSTOM ? $('tStart').value + '-' + $('tEnd').value : S.time); }
 
@@ -443,15 +490,15 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
 
   /* ---- 申請 */
   // 送信中は、結果が出るまでほかの操作を止める（途中で変えると、違う結果が出てしまう）
-  function sending(on){ S.sending = on; $('main').inert = on; }
+  function sending(on){ S.sending = on; $('lang').disabled = on; $('main').inert = on; }
   document.addEventListener('click', function(e){ if (S.sending){ e.stopPropagation(); e.preventDefault(); } }, true);
   function upd(){
     if (S.sending) return;
     var n = selDays().length, b = $('submit');
     b.className = 'btn' + (S.kind==='off' ? ' off' : '');
     b.disabled = !(S.person && S.kind && n && (S.kind==='off' || S.time));
-    b.textContent = !n ? '日付を選んでね' : (S.kind==='work' && !S.time) ? '時間を選んでね' : (S.kind==='off' ? n + '日の休み希望を申請' : n + '日の出勤希望を申請（' + fmtT(timeVal()) + '）');
-    if (badTime()){ b.disabled = true; $('err').textContent = '終わりの時間が始まりより前になってる'; }
+    b.textContent = !n ? tr('日付を選んでね') : (S.kind==='work' && !S.time) ? tr('時間を選んでね') : (S.kind==='off' ? tr('{n}日の休み希望を申請', {n: n}) : tr('{n}日の出勤希望を申請（{t}）', {n: n, t: fmtT(timeVal())}));
+    if (badTime()){ b.disabled = true; $('err').textContent = tr('終わりの時間が始まりより前になってる'); }
     else $('err').textContent = '';
   }
   $('tStart').onchange = $('tEnd').onchange = upd;
@@ -460,35 +507,38 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
     var m = mo(), kind = S.kind, who = S.person, st = S.store;
     var req = {store: S.store, rawName: S.person.raw, month: S.month, type: kind, days: selDays(), time: timeVal()};
     // 混み合っているとき（まだ何も書かれていない）は、自動で2回までやり直す
-    sending(true); b.disabled = true; b.textContent = '送信中…';
+    sending(true); b.disabled = true; b.textContent = tr('送信中…');
     var send = function(left){ return call('submit', req).then(function(r){
       if (!r.busy || !left) return r;
-      b.textContent = '混み合ってる。そのまま待ってね…';
+      b.textContent = tr('混み合ってる。そのまま待ってね…');
       return new Promise(function(ok){ setTimeout(ok, 2000 + Math.random()*3000); }).then(function(){ return send(left-1); });
     }); };
     send(2).then(function(r){
       sending(false);
-      if (!r.ok){ upd(); $('err').textContent = r.reason; return; }
-      var lbl = kind==='off' ? '休み希望' : '出勤希望 ' + fmtT(r.time);
+      if (!r.ok){ upd(); $('err').textContent = trErr(r.reason); return; }
+      S.redraw = function(){
+      var lbl = kind==='off' ? tr('休み希望') : tr('出勤希望') + ' ' + fmtT(r.time);
       var h = '<div class="ring'+(r.exists.length?' warn':'')+'"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' +
         (r.exists.length ? '<path d="M12 7v6M12 17h.01"/>' : '<path d="M5 12.5l4.5 4.5L19 7.5"/>') + '</svg></div>' +
-        '<h2>' + (r.done.length ? (r.exists.length ? '一部だけ申請できた' : '申請できた') : '申請できなかった') + '</h2>' +
-        '<div style="color:var(--muted);font-size:14px">' + esc(who.name) + ' さん（' + esc(st) + '）</div>';
-      if (r.done.length) h += '<div class="box ok"><b>' + esc(lbl) + '</b>' + m.m + '月 ' + r.done.join('・') + '日</div>';
-      if (r.exists.length) h += '<div class="box warn"><b>入れてない日</b>' + m.m + '月 ' + r.exists.join('・') + '日はもう入っていた。変えたいときは管理者へ</div>';
-      if (r.mode === 'test') h += '<div class="box warn"><b>テスト中</b>本番のシフト表には書かれてない</div>';
-      h += '<div class="pair" style="margin-top:14px;grid-template-columns:1fr 1fr"><button class="btn ghost" id="again">続けて申請</button><button class="btn ghost" id="other">別の人</button></div>';
+        '<h2>' + tr(r.done.length ? (r.exists.length ? '一部だけ申請できた' : '申請できた') : '申請できなかった') + '</h2>' +
+        '<div style="color:var(--muted);font-size:14px">' + esc(who.name) + (LG==='ja' ? ' さん' : '') + '（' + esc(st) + '）</div>';
+      if (r.done.length) h += '<div class="box ok"><b>' + esc(lbl) + '</b>' + daysL(m.m, r.done) + '</div>';
+      if (r.exists.length) h += '<div class="box warn"><b>' + tr('入れてない日') + '</b>' + daysL(m.m, r.exists) + (LG==='ja' ? 'は' : '<br>') + tr('もう入っていた。変えたいときは管理者へ') + '</div>';
+      if (r.mode === 'test') h += '<div class="box warn"><b>' + tr('テスト') + '</b>' + tr('本番のシフト表には書かれてない') + '</div>';
+      h += '<div class="pair" style="margin-top:14px;grid-template-columns:1fr 1fr"><button class="btn ghost" id="again">' + tr('続けて申請') + '</button><button class="btn ghost" id="other">' + tr('別の人') + '</button></div>';
+      $('sDone').innerHTML = h;
+      $('again').onclick = function(){ hide('sDone', true); loadPerson(S.month); window.scrollTo({top: $('sKind').offsetTop - 80, behavior:'smooth'}); };
+      $('other').onclick = function(){ reset(true); loadNames(); window.scrollTo({top:0, behavior:'smooth'}); };
+      };
       S.data = {}; S.sel = {}; S.kind = '';
       Array.prototype.forEach.call(document.querySelectorAll('.kind'), function(x){ x.classList.remove('on'); });
       hide('sDate', true); hide('sTime', true); hide('dock', true);
-      $('sDone').innerHTML = h; hide('sDone', false); renum();
+      S.redraw(); hide('sDone', false); renum();
       $('sDone').scrollIntoView({behavior:'smooth', block:'center'});
-      $('again').onclick = function(){ hide('sDone', true); loadPerson(S.month); window.scrollTo({top: $('sKind').offsetTop - 80, behavior:'smooth'}); };
-      $('other').onclick = function(){ reset(true); loadNames(); window.scrollTo({top:0, behavior:'smooth'}); };
     }).catch(function(e){
       // 送信だけ届いていることがあるので、カレンダーは読み直す
       sending(false);
-      S.data = {}; upd(); $('err').textContent = typeof e === 'string' ? e + '（もう一度押しても二重には入らない）' : '送れなかった。もう一度押して';
+      S.data = {}; upd(); $('err').textContent = typeof e === 'string' ? trErr(e) + tr('（もう一度押しても二重には入らない）') : tr('送れなかった。もう一度押して');
     });
   };
 
@@ -501,6 +551,11 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
   function fail(e){ toast(String(e)); }
 
   /* ---- 起動 */
+  function showBootErr(){
+    $('sub').textContent = tr('開けなかった');
+    $('main').innerHTML = '<section class="sec"><div class="err" style="text-align:left">'+esc(trErr(S.bootErr))+'</div></section>';
+  }
+  staticL(); $('sub').textContent = tr('読み込み中') + '…';
   call('boot', {}).then(function(r){
     S.stores = r.stores; S.months = r.months; S.month = r.defaultMonth; S.today = r.today;
     S.conf = r.conf || {}; S.conf._ = {times: r.times || [], fixed: r.timesFixed};
@@ -511,8 +566,8 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyq6YbIst_MARAF_kDUmvytiS
     hide('sStore', false); renderStores();
     if (S.store) loadNames();
   }).catch(function(e){
-    $('sub').textContent = '開けなかった';
-    $('main').innerHTML = '<section class="sec"><div class="err" style="text-align:left">'+esc(e)+'</div></section>';
+    if (S.months.length){ console.error(e); return; }
+    S.bootErr = e; showBootErr();
   });
 })();
 </script>
