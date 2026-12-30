@@ -107,7 +107,7 @@ window.onerror = function(m, f, l){ var e = document.getElementById('sub'); if (
   var run = 0, busy = false;
   function ask(id){
     return new Promise(function(ok, ng){
-      var left = 0, sent = 0, acs = [], tms = [], over = false;
+      var left = 0, sent = 0, acs = [], tms = [], over = false, why = '';
       function end(f, v){ if (over) return; over = true; tms.forEach(clearTimeout); acs.forEach(function(a){ try { a.abort(); } catch(e){} }); f(v); }
       function go(){
         if (over) return; if (id !== run) return end(ng, '');
@@ -116,12 +116,12 @@ window.onerror = function(m, f, l){ var e = document.getElementById('sub'); if (
         if (sent > 1) $('sub').textContent = '時間がかかっているので、もう一度読み込み中…';
         fetch(API_URL, {method:'POST', cache:'no-store', signal: ac ? ac.signal : undefined, headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({fn:'members', args:{k:K, store:ST}})})
           .then(function(r){ return r.json(); })
-          .then(function(j){ if (!j.ok && !/リンクが違います|使えない呼び出し/.test(j.error)) throw j.error; return j; })   // サーバーの一時エラーもやり直す
-          .then(function(j){ end(ok, j); }, function(){ left--; if (!left && !over && sent < 4) tms.push(setTimeout(function(){ if (!left) go(); }, 800)); else if (!left) end(ng, NET); });
+          .then(function(j){ if (!j.ok && !/リンクが違います|使えない呼び出し/.test(j.error)) throw (why = j.error); return j; })   // サーバーの一時エラーもやり直す
+          .then(function(j){ end(ok, j); }, function(){ left--; if (!left && !over && sent < 4) tms.push(setTimeout(function(){ if (!left) go(); }, 800)); else if (!left) end(ng, why || NET); });
       }
       go();
       [3000, 8000, 16000].forEach(function(ms){ tms.push(setTimeout(function(){ if (sent < 4) go(); }, ms)); });
-      tms.push(setTimeout(function(){ end(ng, NET); }, 40000));
+      tms.push(setTimeout(function(){ end(ng, why || NET); }, 40000));
     });
   }
   var NET = 'つながらなかった。電波を確認してもう一度やって';
